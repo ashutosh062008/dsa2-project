@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case Study 156 | Detecting Suspicious Transaction Rings</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="badge">DSA II · Case Study 156</span>
+        <span class="brand-title">Transaction Ring Detector</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#explorer">Interactive Explorer</a>
+        <a href="#algorithms">Algorithms</a>
+        <a href="#benchmarks">Benchmarks</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <p class="kicker">B.Tech CSE 2025–29 · Semester III · Sprint II</p>
+        <h1>Detecting Suspicious Transaction Rings</h1>
+        <p class="hero-sub">
+          Modeling financial account transfers as a directed graph <code>G = (V, E)</code> to flag
+          circular transfer patterns using <strong>Iterative 3-Color DFS</strong> and
+          <strong>Iterative Tarjan's SCC</strong>.
+        </p>
+        <div class="notice-pill">
+          <span class="dot"></span>
+          Compliance Principle: A detected cycle is a <strong>review signal</strong>, not proof of wrongdoing.
+        </div>
+        <div class="hero-actions">
+          <a href="#explorer" class="btn btn-primary">Launch Interactive Explorer</a>
+          <a href="#benchmarks" class="btn btn-secondary">View Benchmark Data</a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-card">
+          <span class="stat-val">O(V + E)</span>
+          <span class="stat-label">Worst-Case Time</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">1.381 ms</span>
+          <span class="stat-label">DFS Early-Exit (V = 10k)</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">10 / 10</span>
+          <span class="stat-label">Unit Tests Passed</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">0</span>
+          <span class="stat-label">RecursionErrors (Iterative)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- Interactive Explorer -->
+    <section id="explorer" class="section">
+      <div class="section-head">
+        <h2>Interactive Transaction Ring Explorer</h2>
+        <p>Load a preset scenario or add custom transfers, then run Iterative DFS or Tarjan's SCC.</p>
+      </div>
+
+      <div class="explorer-grid">
+        <div class="panel controls-panel">
+          <h3>1. Scenario Presets</h3>
+          <div class="preset-btns">
+            <button class="chip active" data-preset="ring4">4-Account Ring</button>
+            <button class="chip" data-preset="two">2-Account Cycle</button>
+            <button class="chip" data-preset="self">Self-Transfer</button>
+            <button class="chip" data-preset="dag">Acyclic Diamond (DAG)</button>
+            <button class="chip" data-preset="multi">Multi-Ring Batch</button>
+          </div>
+
+          <h3>2. Add Custom Transfer</h3>
+          <form id="edge-form" class="edge-form">
+            <input type="text" id="src-input" placeholder="From (e.g. A1)" maxlength="8" required />
+            <span class="arrow">→</span>
+            <input type="text" id="dst-input" placeholder="To (e.g. A2)" maxlength="8" required />
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
+          </form>
+
+          <div class="edge-list-wrap">
+            <div class="edge-list-header">
+              <span>Active Transfers (<span id="edge-count">0</span>)</span>
+              <button id="clear-btn" class="link-btn" type="button">Clear All</button>
+            </div>
+            <ul id="edge-list" class="edge-list"></ul>
+          </div>
+
+          <h3>3. Run Detection</h3>
+          <div class="run-btns">
+            <button id="run-dfs" class="btn btn-primary" type="button">Run Iterative 3-Color DFS</button>
+            <button id="run-scc" class="btn btn-teal" type="button">Run Iterative Tarjan SCC</button>
+          </div>
+        </div>
+
+        <div class="panel canvas-panel">
+          <canvas id="graph-canvas" width="680" height="400"></canvas>
+          <div id="result-box" class="result-box neutral">
+            <strong>Ready:</strong> Select an algorithm to inspect the transaction graph.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Algorithms Comparison -->
+    <section id="algorithms" class="section">
+      <div class="section-head">
+        <h2>Algorithmic Approach &amp; Trade-offs</h2>
+        <p>Both algorithms use an explicit stack and a sparse adjacency list to achieve O(V + E) time and O(V) auxiliary space.</p>
+      </div>
+      <div class="cards-2">
+        <div class="info-card">
+          <div class="card-tag">Primary Approach</div>
+          <h3>Iterative 3-Color DFS</h3>
+          <ul>
+            <li>Tracks <code>WHITE</code> (unvisited), <code>GRAY</code> (on active stack), and <code>BLACK</code> (done).</li>
+            <li>A back-edge to a <code>GRAY</code> node proves a cycle and triggers immediate early exit.</li>
+            <li>Reconstructs a concrete witness cycle (e.g. <code>A1 → A2 → A3 → A1</code>).</li>
+            <li><strong>Best for:</strong> Fast yes/no screening and real-time alerts.</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <div class="card-tag teal">Baseline / Alternative</div>
+          <h3>Iterative Tarjan's SCC</h3>
+          <ul>
+            <li>Computes all maximal Strongly Connected Components in a single pass.</li>
+            <li>Flags any component with <code>|SCC| ≥ 2</code> or <code>|SCC| == 1</code> with a self-loop.</li>
+            <li>Always scans the full graph (<code>Θ(V + E)</code>), even if a cycle is found early.</li>
+            <li><strong>Best for:</strong> Batch compliance audits mapping every ring.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benchmarks -->
+    <section id="benchmarks" class="section">
+      <div class="section-head">
+        <h2>Measured Benchmark Results</h2>
+        <p>macOS (Darwin 25.6.0, arm64) · Python 3.14.0 · Seed = 42 · Median of 5 runs.</p>
+      </div>
+
+      <div class="toggle-bar">
+        <button class="chip active" data-workload="Acyclic_DAG">Acyclic DAG (Worst-Case)</button>
+        <button class="chip" data-workload="Cyclic_Early">Cyclic Graph (Early-Exit)</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="bench-table">
+          <thead>
+            <tr>
+              <th>|V|</th>
+              <th>|E|</th>
+              <th>Algorithm</th>
+              <th>Median (ms)</th>
+              <th>Peak Memory (KB)</th>
+              <th>Edges Inspected</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="plots-grid">
+        <figure class="plot-card">
+          <img src="../runtime_comparison.png" alt="Runtime Comparison Plot" />
+          <figcaption>Figure 1: Median runtime (ms) vs. |V| for Acyclic and Cyclic workloads.</figcaption>
+        </figure>
+        <figure class="plot-card">
+          <img src="../memory_and_ops.png" alt="Memory and Operations Plot" />
+          <figcaption>Figure 2: Peak auxiliary memory (KB) and edges inspected.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Case Study No. 156: Detecting Suspicious Transaction Rings · Data Structures &amp; Algorithms II</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
